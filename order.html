@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Оформить заказ</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f1117; color: #eaeaea; }
+    header { background: #151822; padding: 18px 24px; border-bottom: 1px solid #232838; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 20px; color: #ffb347; }
+    nav a { color: #b8c0d8; text-decoration: none; margin-left: 20px; font-size: 14px; }
+    .wrap { max-width: 600px; margin: 40px auto; padding: 0 20px; }
+    .card { background: #181c28; border: 1px solid #232838; border-radius: 12px; padding: 28px; }
+    h2 { margin-bottom: 20px; color: #ffb347; }
+    label { display: block; margin-top: 16px; margin-bottom: 6px; font-size: 13px; color: #9aa3bd; }
+    input, select, textarea { width: 100%; padding: 12px; background: #0f1117; border: 1px solid #2a3145; border-radius: 8px; color: #fff; font-size: 15px; font-family: inherit; }
+    textarea { min-height: 100px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #ffb347; }
+    button { width: 100%; margin-top: 24px; padding: 14px; background: #ffb347; color: #0f1117; border: none; border-radius: 8px; font-weight: 700; font-size: 15px; cursor: pointer; }
+    button:hover { background: #ffcb7a; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .msg { margin-top: 16px; text-align: center; font-size: 14px; min-height: 20px; }
+    .msg.error { color: #ff6b6b; }
+    .msg.ok { color: #6bff9e; }
+    .back { display: block; text-align: center; margin-top: 20px; color: #9aa3bd; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>⚡ PC Build</h1>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="login.html">Вход</a>
+    </nav>
+  </header>
+
+  <div class="wrap">
+    <div class="card">
+      <h2>Оформить заказ</h2>
+
+      <label>Бюджет (₽)</label>
+      <input id="budget" type="number" min="10000" step="1000" placeholder="например, 80000" />
+
+      <label>Для чего ПК?</label>
+      <select id="purpose">
+        <option value="games">Игры</option>
+        <option value="work">Работа / учёба</option>
+        <option value="stream">Стриминг / монтаж</option>
+        <option value="other">Другое</option>
+      </select>
+
+      <label>Комментарий</label>
+      <textarea id="comment" placeholder="Пожелания, любимые игры, требования..."></textarea>
+
+      <button id="btnSend" onclick="sendOrder()">Отправить заявку</button>
+      <div id="msg" class="msg"></div>
+      <a class="back" href="index.html">← На главную</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCvMmoYRFshqS-U0OXqxUE_PtbqZGq_ym8",
+      authDomain: "pcbuild-5cc87.firebaseapp.com",
+      projectId: "pcbuild-5cc87",
+      storageBucket: "pcbuild-5cc87.firebasestorage.app",
+      messagingSenderId: "259364912118",
+      appId: "1:259364912118:web:8d57877b7721906e73e5d7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (!user) {
+        setMsg('Сначала войди или зарегистрируйся', 'error');
+      }
+    });
+
+    function setMsg(text, cls = '') {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.className = 'msg ' + cls;
+    }
+
+    window.sendOrder = async () => {
+      if (!currentUser) {
+        setMsg('Нужно войти в аккаунт, чтобы отправить заявку', 'error');
+        setTimeout(() => location.href = 'login.html', 1200);
+        return;
+      }
+
+      const budget = parseInt(document.getElementById('budget').value, 10);
+      const purpose = document.getElementById('purpose').value;
+      const comment = document.getElementById('comment').value.trim();
+
+      if (!budget || budget < 10000) return setMsg('Укажи бюджет от 10 000 ₽', 'error');
+
+      const btn = document.getElementById('btnSend');
+      btn.disabled = true;
+      setMsg('Отправляю...');
+
+      try {
+        await addDoc(collection(db, 'orders'), {
+          userId: currentUser.uid,
+          budget,
+          purpose,
+          comment,
+          status: 'new',
+          createdAt: Date.now()
+        });
+        setMsg('Заявка отправлена! Мы скоро свяжемся с тобой в чате.', 'ok');
+        document.getElementById('budget').value = '';
+        document.getElementById('comment').value = '';
+      } catch (e) {
+        setMsg('Ошибка: ' + e.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  </script>
+
+</body>
+</html>
