@@ -64,7 +64,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-      onAuthStateChanged, signOut
+      onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -81,6 +81,9 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    const ADMIN_UID = "jW6nljZHcSgaBXCczMEko2clVkF3";
+    const USER_DOMAIN = "@pcbuild.local";
+
     window.switchTab = (t) => {
       document.getElementById('formLogin').classList.toggle('hidden', t !== 'login');
       document.getElementById('formReg').classList.toggle('hidden', t !== 'reg');
@@ -94,8 +97,6 @@
       el.textContent = text;
       el.className = 'msg ' + cls;
     };
-
-    const USER_DOMAIN = "@pcbuild.local";
 
     window.doRegister = async () => {
       const u = document.getElementById('regUser').value.trim().toLowerCase();
@@ -111,7 +112,6 @@
       setMsg('Создаю аккаунт...');
       try {
         const cred = await createUserWithEmailAndPassword(auth, u + USER_DOMAIN, p);
-        // сохраняем нормальный юзернейм отдельно
         await setDoc(doc(db, 'users', cred.user.uid), {
           username: u,
           createdAt: Date.now()
@@ -133,10 +133,24 @@
       const btn = document.getElementById('btnLogin');
       btn.disabled = true;
       setMsg('Вхожу...');
+
       try {
-        await signInWithEmailAndPassword(auth, u + USER_DOMAIN, p);
-        setMsg('Успешно! Перехожу...', 'ok');
-        setTimeout(() => location.href = 'account.html', 500);
+        // сначала пробуем как обычного пользователя (логин@pcbuild.local)
+        let cred;
+        try {
+          cred = await signInWithEmailAndPassword(auth, u + USER_DOMAIN, p);
+        } catch (e1) {
+          // если не вышло — пробуем как полный email (для админа)
+          cred = await signInWithEmailAndPassword(auth, u, p);
+        }
+
+        if (cred.user.uid === ADMIN_UID) {
+          setMsg('Админ, перехожу в панель...', 'ok');
+          setTimeout(() => location.href = 'admin.html', 500);
+        } else {
+          setMsg('Успешно! Перехожу...', 'ok');
+          setTimeout(() => location.href = 'account.html', 500);
+        }
       } catch (e) {
         setMsg(translateError(e), 'error');
       } finally {
@@ -149,12 +163,18 @@
       if (c.includes('email-already-in-use')) return 'Такой логин уже занят';
       if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Неверный логин или пароль';
       if (c.includes('weak-password')) return 'Пароль слишком простой';
+      if (c.includes('invalid-email')) return 'Неверный логин';
       return 'Ошибка: ' + (e.message || c);
     }
 
-    // Если уже вошёл — сразу в кабинет
+    // Автопереход, если уже вошёл
     onAuthStateChanged(auth, (user) => {
-      if (user && !location.pathname.endsWith('login.html')) return;
+      if (!user) return;
+      if (user.uid === ADMIN_UID) {
+        location.href = 'admin.html';
+      } else {
+        location.href = 'account.html';
+      }
     });
   </script>
 
