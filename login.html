@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Вход / Регистрация</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f1117; color: #eaeaea; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .box { background: #181c28; border: 1px solid #232838; border-radius: 12px; padding: 32px; width: 100%; max-width: 400px; }
+    h2 { text-align: center; margin-bottom: 24px; color: #ffb347; }
+    label { display: block; font-size: 13px; color: #9aa3bd; margin-bottom: 6px; margin-top: 14px; }
+    input { width: 100%; padding: 12px; background: #0f1117; border: 1px solid #2a3145; border-radius: 8px; color: #fff; font-size: 15px; }
+    input:focus { outline: none; border-color: #ffb347; }
+    button { width: 100%; margin-top: 20px; padding: 13px; background: #ffb347; color: #0f1117; border: none; border-radius: 8px; font-weight: 700; font-size: 15px; cursor: pointer; }
+    button:hover { background: #ffcb7a; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #232838; }
+    .tabs div { flex: 1; text-align: center; padding: 10px; cursor: pointer; color: #9aa3bd; font-weight: 600; }
+    .tabs div.active { color: #ffb347; border-bottom: 2px solid #ffb347; }
+    .msg { margin-top: 16px; font-size: 14px; text-align: center; min-height: 20px; }
+    .msg.error { color: #ff6b6b; }
+    .msg.ok { color: #6bff9e; }
+    .link { text-align: center; margin-top: 16px; font-size: 13px; }
+    .link a { color: #9aa3bd; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h2>⚡ PC Build</h2>
+
+    <div class="tabs">
+      <div id="tabLogin" class="active" onclick="switchTab('login')">Вход</div>
+      <div id="tabReg" onclick="switchTab('reg')">Регистрация</div>
+    </div>
+
+    <!-- Вход -->
+    <div id="formLogin">
+      <label>Логин</label>
+      <input id="loginUser" type="text" placeholder="например, vasya" autocomplete="username" />
+      <label>Пароль</label>
+      <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" />
+      <button id="btnLogin" onclick="doLogin()">Войти</button>
+    </div>
+
+    <!-- Регистрация -->
+    <div id="formReg" class="hidden">
+      <label>Логин</label>
+      <input id="regUser" type="text" placeholder="латиница, цифры, от 3 символов" autocomplete="username" />
+      <label>Пароль</label>
+      <input id="regPass" type="password" placeholder="минимум 6 символов" autocomplete="new-password" />
+      <label>Пароль ещё раз</label>
+      <input id="regPass2" type="password" placeholder="повтори пароль" autocomplete="new-password" />
+      <button id="btnReg" onclick="doRegister()">Создать аккаунт</button>
+    </div>
+
+    <div id="msg" class="msg"></div>
+    <div class="link"><a href="index.html">← На главную</a></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCvMmoYRFshqS-U0OXqxUE_PtbqZGq_ym8",
+      authDomain: "pcbuild-5cc87.firebaseapp.com",
+      projectId: "pcbuild-5cc87",
+      storageBucket: "pcbuild-5cc87.firebasestorage.app",
+      messagingSenderId: "259364912118",
+      appId: "1:259364912118:web:8d57877b7721906e73e5d7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    window.switchTab = (t) => {
+      document.getElementById('formLogin').classList.toggle('hidden', t !== 'login');
+      document.getElementById('formReg').classList.toggle('hidden', t !== 'reg');
+      document.getElementById('tabLogin').classList.toggle('active', t === 'login');
+      document.getElementById('tabReg').classList.toggle('active', t === 'reg');
+      setMsg('');
+    };
+
+    const setMsg = (text, cls = '') => {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.className = 'msg ' + cls;
+    };
+
+    const USER_DOMAIN = "@pcbuild.local";
+
+    window.doRegister = async () => {
+      const u = document.getElementById('regUser').value.trim().toLowerCase();
+      const p = document.getElementById('regPass').value;
+      const p2 = document.getElementById('regPass2').value;
+
+      if (!/^[a-z0-9_]{3,20}$/.test(u)) return setMsg('Логин: латиница/цифры/_, от 3 до 20 символов', 'error');
+      if (p.length < 6) return setMsg('Пароль минимум 6 символов', 'error');
+      if (p !== p2) return setMsg('Пароли не совпадают', 'error');
+
+      const btn = document.getElementById('btnReg');
+      btn.disabled = true;
+      setMsg('Создаю аккаунт...');
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, u + USER_DOMAIN, p);
+        // сохраняем нормальный юзернейм отдельно
+        await setDoc(doc(db, 'users', cred.user.uid), {
+          username: u,
+          createdAt: Date.now()
+        });
+        setMsg('Готово! Перехожу в личный кабинет...', 'ok');
+        setTimeout(() => location.href = 'account.html', 800);
+      } catch (e) {
+        setMsg(translateError(e), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.doLogin = async () => {
+      const u = document.getElementById('loginUser').value.trim().toLowerCase();
+      const p = document.getElementById('loginPass').value;
+      if (!u || !p) return setMsg('Введи логин и пароль', 'error');
+
+      const btn = document.getElementById('btnLogin');
+      btn.disabled = true;
+      setMsg('Вхожу...');
+      try {
+        await signInWithEmailAndPassword(auth, u + USER_DOMAIN, p);
+        setMsg('Успешно! Перехожу...', 'ok');
+        setTimeout(() => location.href = 'account.html', 500);
+      } catch (e) {
+        setMsg(translateError(e), 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function translateError(e) {
+      const c = e.code || '';
+      if (c.includes('email-already-in-use')) return 'Такой логин уже занят';
+      if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Неверный логин или пароль';
+      if (c.includes('weak-password')) return 'Пароль слишком простой';
+      return 'Ошибка: ' + (e.message || c);
+    }
+
+    // Если уже вошёл — сразу в кабинет
+    onAuthStateChanged(auth, (user) => {
+      if (user && !location.pathname.endsWith('login.html')) return;
+    });
+  </script>
+
+</body>
+</html>
