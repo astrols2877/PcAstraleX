@@ -11,6 +11,8 @@
     header h1 { font-size: 20px; color: #ffb347; }
     nav a { color: #b8c0d8; text-decoration: none; margin-left: 20px; font-size: 14px; }
     nav a:hover { color: #fff; }
+    nav a.login-btn { background: #ffb347; color: #0f1117; padding: 8px 16px; border-radius: 6px; font-weight: 600; }
+    nav a.login-btn:hover { background: #ffcb7a; }
     .hero { padding: 80px 24px; text-align: center; background: linear-gradient(135deg, #0f1117 0%, #1a1f2e 100%); }
     .hero h2 { font-size: 42px; margin-bottom: 16px; }
     .hero p { color: #9aa3bd; font-size: 18px; max-width: 600px; margin: 0 auto 30px; }
@@ -26,8 +28,6 @@
     .card ul li { padding: 4px 0; }
     .card ul li::before { content: "▸ "; color: #ffb347; }
     footer { text-align: center; padding: 30px; color: #5c647a; font-size: 13px; border-top: 1px solid #232838; }
-    .contacts { display: flex; justify-content: center; gap: 20px; margin-top: 20px; }
-    .contacts a { color: #b8c0d8; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -37,6 +37,7 @@
     <nav>
       <a href="#builds">Сборки</a>
       <a href="order.html">Оформить заказ</a>
+      <a href="login.html" class="login-btn">Вход</a>
     </nav>
   </header>
 
@@ -52,11 +53,11 @@
 
       <div class="card">
         <h4>🏠 Базовый (Дом/Учёба)</h4>
-        <div class="price">от 35 000 ₽</div>
+        <div class="price">от 4 400 ₽</div>
         <ul>
-          <li>Ryzen 5 / Core i3</li>
-          <li>16 GB RAM</li>
-          <li>SSD 512 GB</li>
+          <li>Ryzen 3 / Core i3</li>
+          <li>8–16 GB RAM</li>
+          <li>SSD 256–512 GB</li>
           <li>Встроенная графика</li>
         </ul>
       </div>
@@ -88,10 +89,9 @@
 
   <footer>
     <p>Сборка ПК под заказ · Все комплектующие новые, с гарантией</p>
-    <div class="contacts">
-      <a href="https://t.me/твой_ник">Telegram</a>
-      <a href="https://wa.me/твой_номер">WhatsApp</a>
-    </div>
+    <p style="margin-top:15px;">
+      <a href="login.html" style="color:#ffb347;">Войти / Регистрация</a>
+    </p>
   </footer>
 
 </body>
