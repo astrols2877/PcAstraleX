@@ -41,7 +41,7 @@
       <h2>Оформить заказ</h2>
 
       <label>Бюджет (₽)</label>
-      <input id="budget" type="number" min="10000" step="1000" placeholder="например, 80000" />
+      <input id="budget" type="number" min="4400" step="1000" placeholder="например, 80000" />
 
       <label>Для чего ПК?</label>
       <select id="purpose">
@@ -104,7 +104,7 @@
       const purpose = document.getElementById('purpose').value;
       const comment = document.getElementById('comment').value.trim();
 
-      if (!budget || budget < 10000) return setMsg('Укажи бюджет от 10 000 ₽', 'error');
+      if (!budget || budget < 4400) return setMsg('Укажи бюджет от 4400 ₽', 'error');
 
       const btn = document.getElementById('btnSend');
       btn.disabled = true;
